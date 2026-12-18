@@ -3,15 +3,15 @@ class Flowctl < Formula
   homepage "https://github.com/estuary/flow"
   # When updating this formula to a new version, you need to update this url as well as the "sha256" and "version" below!
   # For example: "shasum -a 256 v0.3.2.tar.gz"
-  url "https://github.com/estuary/flow/archive/refs/tags/v0.6.16.tar.gz"
-  sha256 "81a3e39f20864d7d0c2bbca5b3b3220914ffc971bfc377f208de0705ca4fd347"
+  url "https://github.com/estuary/flow/archive/refs/tags/v0.6.17.tar.gz"
+  sha256 "debf8d629f1ec77169708e6d0b67a8937a8277f3f255894aff40fed86df73f54"
   license "Business Source License 1.1"
-  version "0.6.16"
+  version "0.6.17"
 
   on_macos do
     resource "flowctl-binary" do
-      url "https://github.com/estuary/flow/releases/download/v0.6.16/flowctl-multiarch-macos"
-      sha256 "584e27ccdd9ee5b8a14149eeb7e44742649a1900e2415427114e5fb737a1513c"
+      url "https://github.com/estuary/flow/releases/download/v0.6.17/flowctl-multiarch-macos"
+      sha256 "0cdd23ac687d380a415f90ff517d7fb3b43d8187d4415746c015571b5f7d1319"
     end
   end
 
@@ -20,8 +20,8 @@ class Flowctl < Formula
       raise "flowctl can only be installed on x86_64 linux systems, please reach out to support@estuary.dev if you need flowctl on arm"
     end
     resource "flowctl-binary" do
-      url "https://github.com/estuary/flow/releases/download/v0.6.16/flowctl-x86_64-linux"
-      sha256 "a9be844e3903f3e5350c7fbf2ab03bf35fb7b984d54d83ba41bb83f799be791a"
+      url "https://github.com/estuary/flow/releases/download/v0.6.17/flowctl-x86_64-linux"
+      sha256 "2b3e6bd45a3404bfa982e761e22d95ae6f5fc9ae93456bcb118940a1b65da49a"
     end
   end
 
