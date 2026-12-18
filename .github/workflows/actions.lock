@@ -5,7 +5,7 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/update-formula.yaml':
         - 'actions/checkout@v3.7.0'
-        - 'actions/github-script@v6.4.1'
+        - 'actions/github-script@v9.0.0'
         - 'peter-evans/create-pull-request@v5.0.3'
     '.github/workflows/verify-actions-lock.yaml':
         - 'actions/checkout@v3.7.0'
@@ -15,9 +15,9 @@ dependencies:
         commit: 'sha1-a37ce9120846195fa4ece8f58b268e6043cb2f26'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/github-script@v6.4.1':
-        ref: 'v6.4.1'
-        commit: 'sha1-d7906e4ad0b1822421a7e6a35d5ca353c962f410'
+    'actions/github-script@v9.0.0':
+        ref: 'v9.0.0'
+        commit: 'sha1-3a2844b7e9c422d3c10d287c895573f7108da1b3'
         owner_id: 44036562
         repo_id: 205262760
     'peter-evans/create-pull-request@v5.0.3':
