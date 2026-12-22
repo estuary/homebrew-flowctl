@@ -1,15 +1,18 @@
 #!/bin/bash
+# A failed download must stop the script. Hashing an error page would write a
+# formula that no one can install.
+set -euo pipefail
 
 # e.g 0.1.3
-ARCHIVE_URL="https://github.com/estuary/flow/archive/refs/tags/v{$FLOW_RELEASE_NAME}.tar.gz"
+ARCHIVE_URL="https://github.com/estuary/flow/archive/refs/tags/v$FLOW_RELEASE_NAME.tar.gz"
 
 DOWNLOADS_BASE="https://github.com/estuary/flow/releases/download"
 MACOS_BINARY="$DOWNLOADS_BASE/v$FLOW_RELEASE_NAME/flowctl-multiarch-macos"
 LINUX_X86_BINARY="$DOWNLOADS_BASE/v$FLOW_RELEASE_NAME/flowctl-x86_64-linux"
 
-ARCHIVE_SHA=$(curl -sL "$ARCHIVE_URL" | shasum -a 256 | cut -f 1 -d " ")
-MACOS_SHA=$(curl -sL "$MACOS_BINARY" | shasum -a 256 | cut -f 1 -d " ")
-LINUX_X86_SHA=$(curl -sL "$LINUX_X86_BINARY" | shasum -a 256 | cut -f 1 -d " ")
+ARCHIVE_SHA=$(curl -fsSL "$ARCHIVE_URL" | shasum -a 256 | cut -f 1 -d " ")
+MACOS_SHA=$(curl -fsSL "$MACOS_BINARY" | shasum -a 256 | cut -f 1 -d " ")
+LINUX_X86_SHA=$(curl -fsSL "$LINUX_X86_BINARY" | shasum -a 256 | cut -f 1 -d " ")
 
 cat << EOF
 class Flowctl < Formula

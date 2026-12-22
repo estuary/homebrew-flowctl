@@ -1,10 +1,19 @@
 on:
+  # Opens the release PR without anyone having to remember to. Off the top of
+  # the hour, when GitHub delays and sometimes drops scheduled runs.
+  schedule:
+    - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'The tag ref for the release in the Flow repo'
-        required: true
+        description: 'The tag ref for the release in the Flow repo, e.g. v0.6.17. Leave empty to use the latest release.'
+        required: false
         type: string
+
+# Two runs at once would push the same release branch.
+concurrency:
+  group: update-formula
+  cancel-in-progress: false
 
 jobs:
   create_release_pr:
@@ -19,35 +28,97 @@ jobs:
         uses: actions/github-script@v6.4.1
         with:
           script: |
-            let {data: releaseInfo} = await github.rest.repos.getReleaseByTag({
-               owner: "estuary",
-               repo: "flow",
-               tag: context.payload.inputs.release_tag,
-            });
+            const fs = require('fs');
+            const requestedTag = (context.payload.inputs || {}).release_tag || '';
+            const named = requestedTag !== '';
+
+            // A run for a named tag fails loudly. Otherwise, the next hourly run tries again.
+            function skip(reason, isError) {
+              if (named && isError) {
+                core.setFailed(reason);
+              } else {
+                core.notice(reason);
+              }
+              core.setOutput('skip', 'true');
+            }
+
+            let releaseInfo;
+            if (named) {
+              ({data: releaseInfo} = await github.rest.repos.getReleaseByTag({
+                owner: "estuary",
+                repo: "flow",
+                tag: requestedTag,
+              }));
+            } else {
+              ({data: releaseInfo} = await github.rest.repos.getLatestRelease({
+                owner: "estuary",
+                repo: "flow",
+              }));
+            }
+            const tag = releaseInfo.tag_name;
+
+            if (!/^v\d+\.\d+\.\d+$/.test(tag)) {
+              return skip(`Release tag ${tag} is not of the form vX.Y.Z`, true);
+            }
+            const releaseName = tag.slice(1);
+
+            const formula = fs.readFileSync('Formula/flowctl.rb', 'utf8');
+            const currentVersion = formula.match(/^\s*version "([^"]+)"/m)[1];
+            if (releaseName === currentVersion) {
+              return skip(`The formula is already at ${currentVersion}`, false);
+            }
+
+            // Flow publishes the release first and uploads the binaries when
+            // its build finishes. Hashing before then would hash nothing.
+            const needed = ['flowctl-multiarch-macos', 'flowctl-x86_64-linux'];
+            const uploaded = releaseInfo.assets.filter(a => a.state === 'uploaded').map(a => a.name);
+            const missing = needed.filter(n => !uploaded.includes(n));
+            if (missing.length > 0) {
+              return skip(`Release ${tag} does not have ${missing.join(', ')} yet`, true);
+            }
+
+            // Leave an open release PR alone: re-pushing it would dismiss its approval.
+            if (!named) {
+              const {data: openPulls} = await github.rest.pulls.list({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                head: `${context.repo.owner}:release/${releaseName}`,
+                state: 'open',
+              });
+              if (openPulls.length > 0) {
+                return skip(`${openPulls[0].html_url} is already open for ${releaseName}`, false);
+              }
+            }
+
             const desc = releaseInfo.body;
             const creator = releaseInfo.author.login;
             const id = releaseInfo.id;
             const url = releaseInfo.html_url;
             console.log(`Creating a PR for release ${id} by ${creator}. \nDescription: ${desc}`)
-            
+
             const outputs = {
+              skip: 'false',
               releaseId: id,
               releaseCreator: creator,
               releaseUpstreamBody: desc,
-              releaseName: context.payload.inputs.release_tag.slice(1),
+              releaseName: releaseName,
               releaseUrl: url
             };
             const parsed_outputs = Object.entries(outputs).map(([k,v])=>core.setOutput(k,v))
       - name: 'Update Homebrew Formula'
-        run: FLOW_RELEASE_NAME=${{steps.get_release.outputs.releaseName}} bash formula_template.sh > Formula/flowctl.rb
+        if: steps.get_release.outputs.skip == 'false'
+        env:
+          FLOW_RELEASE_NAME: ${{steps.get_release.outputs.releaseName}}
+        run: bash formula_template.sh > Formula/flowctl.rb
       - name: Create Pull Request
+        if: steps.get_release.outputs.skip == 'false'
         uses: peter-evans/create-pull-request@v5.0.3
         with:
           commit-message: |
-            Release `${{steps.get_release.outputs.releaseName}}` 
+            Release `${{steps.get_release.outputs.releaseName}}`
 
             ${{steps.get_release.outputs.releaseUpstreamBody}}
-            
+
             ${{steps.get_release.outputs.generatedReleaseBody}}
           branch: release/${{steps.get_release.outputs.releaseName}}
           delete-branch: true
@@ -56,9 +127,9 @@ jobs:
 
           body: |
             ${{steps.get_release.outputs.releaseUpstreamBody}}
-            
+
             ---
-            Link to release: ${{steps.get_release.outputs.releaseUrl}}             
+            Link to release: ${{steps.get_release.outputs.releaseUrl}}
             Release created by: @${{steps.get_release.outputs.releaseCreator}}
 
-            
+
